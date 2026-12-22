@@ -39,7 +39,8 @@ function runTests() {
   assert.strictEqual(receipt.payer, config.accountAddress);
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
-  // Test 2b: Receipts for expired payment requirements must be rejected
+  // Test 2b: Receipts for expired payment requirements must be rejected.
+  // Expiry is set in the past so the boundary check is deterministic.
   const expiredRequirement: X402PaymentRequirement = {
     ...requirement,
     nonce: "nonce-expired-0001",
