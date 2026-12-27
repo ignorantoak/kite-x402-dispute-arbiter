@@ -54,10 +54,25 @@ export class X402DisputeArbiter {
    *   with status `VERIFIED`; otherwise it starts as `PENDING`.
    * @returns The newly created {@link ExecutionRecord}, already stored in the
    *   arbiter's in-memory map.
+   * @throws {TypeError} If `payload` is not a non-null object or `receipt` is
+   *   supplied with an invalid shape.
    */
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new TypeError("processOperation: payload must be a non-null plain object");
+    }
+
+    if (receipt !== undefined && receipt !== null) {
+      if (typeof receipt !== "object" || Array.isArray(receipt)) {
+        throw new TypeError("processOperation: receipt must be an object when provided");
+      }
+    }
+
     const id = `op_${crypto.randomBytes(8).toString("hex")}`;
     const payloadStr = JSON.stringify(payload);
+    if (typeof payloadStr !== "string") {
+      throw new TypeError("processOperation: payload is not JSON-serializable");
+    }
     const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
 
     const record: ExecutionRecord = {
