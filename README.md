@@ -60,6 +60,8 @@ npm install
 import { X402DisputeArbiter, X402PaymentHandler } from "@ignorantoak/kite-x402-dispute-arbiter";
 
 // 1. Configure the Agent
+//    - `settlementThreshold` MUST be a bigint (wei-denominated)
+//    - `timeoutMs` MUST be a positive number; invalid values are rejected by the config guard
 const config = {
   agentId: "agent-alpha-01",
   accountAddress: "0xYourKiteAddress...",
@@ -80,6 +82,8 @@ const result = engine.processOperation({
 
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+> **Note:** `X402DisputeArbiter` validates its configuration on construction. Passing a non-bigint `settlementThreshold` or a non-positive `timeoutMs` throws a descriptive error rather than failing later during settlement.
 
 ---
 
