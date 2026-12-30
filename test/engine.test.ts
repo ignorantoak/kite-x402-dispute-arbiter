@@ -3,9 +3,19 @@ import { X402DisputeArbiter } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+/**
+ * End-to-end smoke tests for the kite-x402-dispute-arbiter package.
+ *
+ * Covers:
+ * 1. Pending operation creation via {@link X402DisputeArbiter.processOperation}.
+ * 2. x402 receipt generation and verification, including expired and
+ *    exact-boundary expiry requirements.
+ * 3. Verified operation processing when a valid receipt is supplied.
+ */
 function runTests() {
   console.log("Running test suite for kite-x402-dispute-arbiter...");
 
+  // Shared arbiter configuration used across the test suite.
   const config = {
     agentId: "test-agent-001",
     accountAddress: "0x1111111111111111111111111111111111111111",
@@ -17,12 +27,13 @@ function runTests() {
   const engine = new X402DisputeArbiter(config, "mock-private-key-12345");
   engine.initialize();
 
-  // Test 1: Operation processing
+  // Test 1: Operation processing without a receipt should create a PENDING record.
   const op = engine.processOperation({ action: "test_inference", query: "kite-protocol" });
   assert.strictEqual(op.status, "PENDING");
   assert.ok(op.id.startsWith("op_"));
 
-  // Test 2: x402 receipt generation & verification
+  // Test 2: x402 receipt generation & verification.
+  // A freshly generated receipt for an unexpired requirement must verify.
   const handler = new X402PaymentHandler("test-key", config.accountAddress);
   const requirement: X402PaymentRequirement = {
     scheme: "x402",
@@ -59,10 +70,13 @@ function runTests() {
   const boundaryReceipt = handler.generateReceipt(boundaryRequirement);
   assert.strictEqual(handler.verifyReceipt(boundaryReceipt, boundaryRequirement), false);
 
-  // Test 3: Verified operation processing
+  // Test 3: Verified operation processing.
+  // Supplying a valid receipt should transition the operation to VERIFIED.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
 
+  // Aggregate stats should reflect both processed operations and the single
+  // verified one.
   const stats = engine.getStats();
   assert.strictEqual(stats.totalRecords, 2);
   assert.strictEqual(stats.verifiedCount, 1);
