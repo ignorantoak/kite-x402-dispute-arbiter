@@ -70,6 +70,16 @@ function runTests() {
   const boundaryReceipt = handler.generateReceipt(boundaryRequirement);
   assert.strictEqual(handler.verifyReceipt(boundaryReceipt, boundaryRequirement), false);
 
+  // Test 2d: A receipt is bound to the requirement it was generated for. Verifying
+  // it against a different requirement (mismatched nonce/payee) must fail so a
+  // receipt cannot be replayed across distinct payment requirements.
+  const mismatchedRequirement: X402PaymentRequirement = {
+    ...requirement,
+    payee: "0x3333333333333333333333333333333333333333",
+    nonce: "nonce-mismatch-0001",
+  };
+  assert.strictEqual(handler.verifyReceipt(receipt, mismatchedRequirement), false);
+
   // Test 3: Verified operation processing.
   // Supplying a valid receipt should transition the operation to VERIFIED.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
