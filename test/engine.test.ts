@@ -80,6 +80,15 @@ function runTests() {
   };
   assert.strictEqual(handler.verifyReceipt(receipt, mismatchedRequirement), false);
 
+  // Test 2e: A receipt is also bound to the payment amount. Verifying a receipt
+  // generated for 500000n against a requirement demanding more must fail, so an
+  // underpaid receipt cannot be replayed against a higher-value requirement.
+  const amountMismatchRequirement: X402PaymentRequirement = {
+    ...requirement,
+    amount: requirement.amount * 2n,
+  };
+  assert.strictEqual(handler.verifyReceipt(receipt, amountMismatchRequirement), false);
+
   // Test 3: Verified operation processing.
   // Supplying a valid receipt should transition the operation to VERIFIED.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
